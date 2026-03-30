@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCRIBE VPN</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --tg-theme-bg-color: #0f0f0f;
+            --tg-theme-text-color: #ffffff;
+            --tg-theme-hint-color: #8e8e93;
+            --tg-theme-link-color: #007aff;
+            --tg-theme-button-color: #007aff;
+            --tg-theme-button-text-color: #ffffff;
+            --tg-theme-secondary-bg-color: #1c1c1e;
+            
+            --accent: #007aff;
+            --accent-gradient: linear-gradient(135deg, #007aff, #5856d6);
+            --success: #34c759;
+            --warning: #ff9500;
+            --danger: #ff3b30;
+            --card-bg: #1c1c1e;
+            --border: #2c2c2e;
+            --stars: #ffd700;
+            --purple: #8b5cf6;
+            --admin: #ff006e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--tg-theme-bg-color);
+            color: var(--tg-theme-text-color);
+            line-height: 1.5;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+        }
+
+        /* Admin Badge */
+        .admin-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: linear-gradient(135deg, var(--admin), #ff4d9e);
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 0, 110, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 0, 110, 0.8); }
+        }
+
+        /* Header */
+        .header {
+            padding: 20px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--stars), #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(52, 199, 89, 0.15);
+            border: 1px solid rgba(52, 199, 89, 0.3);
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .status-badge.inactive {
+            background: rgba(255, 59, 48, 0.15);
+            border-color: rgba(255, 59, 48, 0.3);
+            color: var(--danger);
+        }
+
+        .status-badge.admin {
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.2), rgba(255, 77, 158, 0.2));
+            border-color: var(--admin);
+            color: var(--admin);
+        }
+
+        .status-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            background: currentColor;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--purple), var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            position: relative;
+        }
+
+        .avatar.admin {
+            background: linear-gradient(135deg, var(--admin), #ff4d9e);
+            box-shadow: 0 0 15px rgba(255, 0, 110, 0.5);
+        }
+
+        .admin-crown {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            font-size: 16px;
+        }
+
+        .user-details h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-details p {
+            font-size: 13px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        /* Main Content */
+        .container {
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Admin Panel */
+        .admin-panel {
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.15), rgba(255, 77, 158, 0.1));
+            border: 2px solid var(--admin);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .admin-panel::before {
+            content: "👑";
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 80px;
+            opacity: 0.1;
+        }
+
+        .admin-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--admin);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-features {
+            list-style: none;
+            font-size: 14px;
+        }
+
+        .admin-features li {
+            padding: 6px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-features li::before {
+            content: "✓";
+            color: var(--admin);
+            font-weight: 700;
+        }
+
+        /* Subscription Status Card */
+        .sub-status-card {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(0, 122, 255, 0.15));
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sub-status-card.inactive {
+            background: linear-gradient(135deg, rgba(142, 142, 147, 0.1), rgba(142, 142, 147, 0.05));
+            border-color: var(--border);
+        }
+
+        .sub-status-card.admin {
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.15), rgba(255, 77, 158, 0.1));
+            border-color: var(--admin);
+        }
+
+        .sub-status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .sub-status-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .sub-status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            background: var(--success);
+            color: white;
+        }
+
+        .sub-status-badge.inactive {
+            background: var(--danger);
+        }
+
+        .sub-status-badge.admin {
+            background: linear-gradient(135deg, var(--admin), #ff4d9e);
+        }
+
+        .sub-timer {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .timer-value {
+            font-size: 42px;
+            font-weight: 800;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+            margin-bottom: 4px;
+            background: linear-gradient(135deg, #fff, var(--stars));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .timer-value.admin {
+            background: linear-gradient(135deg, #fff, var(--admin));
+            -webkit-text-fill-color: transparent;
+        }
+
+        .timer-value.infinite::after {
+            content: "∞";
+            -webkit-text-fill-color: var(--admin);
+        }
+
+        .timer-label {
+            font-size: 14px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .sub-progress {
+            margin-bottom: 16px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--purple), var(--accent));
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .progress-fill.admin {
+            background: linear-gradient(90deg, var(--admin), #ff4d9e);
+            width: 100% !important;
+        }
+
+        .sub-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        /* Stars Payment Section */
+        .stars-section {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(255, 107, 107, 0.05));
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stars-section.hidden {
+            display: none;
+        }
+
+        .stars-section::before {
+            content: "⭐";
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            font-size: 100px;
+            opacity: 0.1;
+        }
+
+        .stars-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .stars-price {
+            font-size: 48px;
+            font-weight: 800;
+            color: var(--stars);
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+            margin: 16px 0;
+        }
+
+        .stars-price span {
+            font-size: 20px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .stars-features {
+            list-style: none;
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .stars-features li {
+            padding: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .stars-features li:last-child {
+            border-bottom: none;
+        }
+
+        .stars-features li::before {
+            content: "✓";
+            color: var(--stars);
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .btn-stars {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            border: none;
+            border-radius: 16px;
+            color: #000;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 25px rgba(255, 215, 0, 0.4);
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-stars:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 35px rgba(255, 215, 0, 0.5);
+        }
+
+        .btn-stars:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-stars.processing {
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+            color: white;
+        }
+
+        /* Config Section */
+        .config-section {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .config-section.locked {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .config-section.locked::after {
+            content: "🔒 Требуется оплата 50 Stars";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 15, 15, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--stars);
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+        }
+
+        .config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .config-title {
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .config-badge {
+            padding: 6px 12px;
+            background: rgba(0, 122, 255, 0.2);
+            color: var(--accent);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .config-badge.admin {
+            background: rgba(255, 0, 110, 0.2);
+            color: var(--admin);
+        }
+
+        .config-url-box {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .config-label {
+            font-size: 11px;
+            color: var(--tg-theme-hint-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .config-url {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            word-break: break-all;
+            color: var(--accent);
+            line-height: 1.6;
+            user-select: all;
+        }
+
+        .config-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: blink 2s infinite;
+        }
+
+        .status-dot.inactive {
+            background: var(--danger);
+            animation: none;
+        }
+
+        .status-dot.admin {
+            background: var(--admin);
+            box-shadow: 0 0 10px var(--admin);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .config-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-action {
+            padding: 14px;
+            background: var(--border);
+            border: none;
+            border-radius: 12px;
+            color: var(--tg-theme-text-color);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-action.primary {
+            background: var(--accent-gradient);
+            color: white;
+        }
+
+        .btn-action.admin {
+            background: linear-gradient(135deg, var(--admin), #ff4d9e);
+            color: white;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-1px);
+            opacity: 0.9;
+        }
+
+        /* Info Cards */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .info-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .info-value {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        /* Telegram ID */
+        .id-section {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .id-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--accent-gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .id-icon.admin {
+            background: linear-gradient(135deg, var(--admin), #ff4d9e);
+        }
+
+        .id-info {
+            flex: 1;
+        }
+
+        .id-label {
+            font-size: 12px;
+            color: var(--tg-theme-hint-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .id-value {
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Bottom Menu */
+        .bottom-menu {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card-bg);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+        }
+
+        .menu-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .menu-item.active {
+            color: var(--stars);
+        }
+
+        .menu-icon {
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .menu-label {
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--card-bg);
+            color: var(--tg-theme-text-color);
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            border-color: var(--success);
+        }
+
+        .toast.error {
+            border-color: var(--danger);
+        }
+
+        .toast.admin {
+            border-color: var(--admin);
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.1), rgba(255, 77, 158, 0.1));
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <span id="toastIcon">✓</span>
+        <span id="toastMessage">Success</span>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-top">
+            <div class="logo">⭐ SCRIBE VPN</div>
+            <div class="status-badge inactive" id="statusBadge">Не активен</div>
+        </div>
+        <div class="user-info">
+            <div class="avatar" id="userAvatar">
+                U
+                <span class="admin-crown hidden" id="adminCrown">👑</span>
+            </div>
+            <div class="user-details">
+                <h3 id="userName">
+                    User
+                    <span class="admin-badge hidden" id="adminBadge">ADMIN</span>
+                </h3>
+                <p id="userId">ID: --</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Admin Panel (only for admin) -->
+        <div class="admin-panel hidden" id="adminPanel">
+            <div class="admin-title">👑 Панель администратора</div>
+            <ul class="admin-features">
+                <li>Бесплатный доступ без ограничений</li>
+                <li>Приоритетные серверы</li>
+                <li>Максимальная скорость</li>
+                <li>Вечная подписка</li>
+            </ul>
+        </div>
+
+        <!-- Subscription Status -->
+        <div class="sub-status-card inactive fade-in" id="subStatusCard">
+            <div class="sub-status-header">
+                <div class="sub-status-title">⏰ Статус подписки</div>
+                <div class="sub-status-badge inactive" id="subBadge">Не активна</div>
+            </div>
+            
+            <div class="sub-timer" id="timerSection">
+                <div class="timer-value" id="timerValue">00:00:00</div>
+                <div class="timer-label" id="timerLabel">Осталось времени доступа</div>
+            </div>
+            
+            <div class="sub-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                <div class="sub-stats">
+                    <span id="timeStart">--.--.----</span>
+                    <span id="timeEnd">--.--.----</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stars Payment Section (hidden for admin) -->
+        <div class="stars-section fade-in" id="paymentSection">
+            <div class="stars-title">Активировать доступ</div>
+            <div class="stars-price">
+                50<span> Stars</span>
+            </div>
+            
+            <ul class="stars-features">
+                <li>24 часа безлимитного VPN</li>
+                <li>Постоянная ссылка (не менять в приложении!)</li>
+                <li>Автообновление серверов</li>
+                <li>Мгновенная активация</li>
+            </ul>
+            
+            <button class="btn-stars" id="payBtn" onclick="buyWithStars()">
+                <span>⭐</span>
+                <span>Оплатить Stars</span>
+            </button>
+            
+            <div style="margin-top: 16px; font-size: 13px; color: var(--tg-theme-hint-color);">
+                1 Stars ≈ 0.2₽ • Безопасная оплата через Telegram
+            </div>
+        </div>
+
+        <!-- Info Grid (shown when active) -->
+        <div class="info-grid hidden" id="infoGrid">
+            <div class="info-card">
+                <div class="info-icon">📱</div>
+                <div class="info-value" id="deviceValue">1</div>
+                <div class="info-label">Устройство</div>
+            </div>
+            <div class="info-card">
+                <div class="info-icon">🔄</div>
+                <div class="info-value" id="updateValue">Авто</div>
+                <div class="info-label">Обновление</div>
+            </div>
+        </div>
+
+        <!-- Config Section -->
+        <div class="config-section locked fade-in" id="configSection">
+            <div class="config-header">
+                <div class="config-title">
+                    <span>🔗</span>
+                    <span>Ваша персональная ссылка</span>
+                </div>
+                <div class="config-badge" id="configBadge">V2Ray</div>
+            </div>
+            
+            <div class="config-url-box">
+                <div class="config-label">Подписка (добавьте в приложение один раз):</div>
+                <div class="config-url" id="configUrl">
+                    https://scribe-vpn.github.io/api/sub?id=...
+                </div>
+                <div class="config-status">
+                    <div class="status-dot inactive" id="statusDot"></div>
+                    <span id="statusText">Ожидание активации...</span>
+                </div>
+            </div>
+            
+            <div class="config-actions">
+                <button class="btn-action primary" id="copyBtn" onclick="copyConfig()">
+                    <span>📋</span>
+                    <span>Копировать</span>
+                </button>
+                <button class="btn-action" onclick="shareConfig()">
+                    <span>📤</span>
+                    <span>Поделиться</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Telegram ID -->
+        <div class="id-section fade-in">
+            <div class="id-icon" id="idIcon">🆔</div>
+            <div class="id-info">
+                <div class="id-label">Telegram ID (привязка аккаунта)</div>
+                <div class="id-value" id="telegramId">--</div>
+            </div>
+        </div>
+
+        <!-- Important Notice -->
+        <div style="background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.3); border-radius: 12px; padding: 16px; margin-top: 20px; font-size: 13px; line-height: 1.6; color: var(--tg-theme-hint-color);">
+            <strong style="color: var(--stars);">💡 Важно:</strong> После оплаты скопируйте ссылку и добавьте её в приложение <strong>V2RayNG</strong> (Android) или <strong>Shadowrocket</strong> (iOS). Ссылка останется постоянной — при истечении срока она просто перестанет работать, а после повторной оплаты снова активируется автоматически.
+        </div>
+    </div>
+
+    <!-- Bottom Menu -->
+    <div class="bottom-menu">
+        <button class="menu-item active" onclick="switchTab('home', this)">
+            <div class="menu-icon">🏠</div>
+            <div class="menu-label">Главная</div>
+        </button>
+        <button class="menu-item" onclick="showHelp()">
+            <div class="menu-icon">❓</div>
+            <div class="menu-label">Помощь</div>
+        </button>
+    </div>
+
+    <script>
+        // Initialize Telegram WebApp
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        // Configuration
+        const BACKEND_URL = 'https://scribe-vpn.vercel.app'; // Замени на свой URL
+        const FALLBACK_URL = 'https://raw.githubusercontent.com/empty/empty/main/empty.json';
+        const REAL_CONFIG_URL = 'https://sub.whypay.info/sPBU4sTj6ENvjmZF';
+        const STARS_PRICE = 50;
+        const DURATION_HOURS = 24;
+        
+        // ADMIN ID
+        const ADMIN_ID = '1050732505'; // Твой Telegram ID
+
+        // State
+        let telegramUserId = null;
+        let isAdmin = false;
+        let subscriptionEnd = null;
+        let updateTimer = null;
+        let userToken = null;
+
+        // Initialize user
+        let user = tg.initDataUnsafe.user;
+        if (user) {
+            telegramUserId = user.id.toString();
+            isAdmin = (telegramUserId === ADMIN_ID);
+            
+            document.getElementById('userName').textContent = user.first_name;
+            document.getElementById('userId').textContent = 'ID: ' + user.id;
+            document.getElementById('userAvatar').textContent = user.first_name.charAt(0).toUpperCase();
+            document.getElementById('telegramId').textContent = user.id;
+            
+            // Generate token
+            userToken = generateSimpleToken(telegramUserId);
+            updateConfigUrl();
+            
+            // Check if admin
+            if (isAdmin) {
+                setupAdminMode();
+            } else {
+                checkSubscription();
+            }
+        } else {
+            // Demo mode
+            document.getElementById('telegramId').textContent = '123456789';
+            userToken = generateSimpleToken('123456789');
+            updateConfigUrl();
+        }
+
+        function generateSimpleToken(userId) {
+            const random = Math.random().toString(36).substring(2, 10);
+            return `${userId}_${random}`;
+        }
+
+        function updateConfigUrl() {
+            const url = `${BACKEND_URL}/api/sub?id=${userToken}`;
+            document.getElementById('configUrl').textContent = url;
+        }
+
+        function setupAdminMode() {
+            // Show admin UI
+            document.getElementById('adminPanel').classList.remove('hidden');
+            document.getElementById('adminBadge').classList.remove('hidden');
+            document.getElementById('adminCrown').classList.remove('hidden');
+            document.getElementById('userAvatar').classList.add('admin');
+            document.getElementById('idIcon').classList.add('admin');
+            
+            // Hide payment section
+            document.getElementById('paymentSection').classList.add('hidden');
+            
+            // Show info grid
+            document.getElementById('infoGrid').classList.remove('hidden');
+            
+            // Update status card for admin
+            const statusCard = document.getElementById('subStatusCard');
+            statusCard.classList.remove('inactive');
+            statusCard.classList.add('admin');
+            
+            document.getElementById('statusBadge').classList.remove('inactive');
+            document.getElementById('statusBadge').classList.add('admin');
+            document.getElementById('statusBadge').textContent = '👑 Админ';
+            
+            document.getElementById('subBadge').classList.remove('inactive');
+            document.getElementById('subBadge').classList.add('admin');
+            document.getElementById('subBadge').textContent = 'Вечный доступ';
+            
+            // Timer shows infinity
+            document.getElementById('timerValue').textContent = '∞';
+            document.getElementById('timerValue').classList.add('admin');
+            document.getElementById('timerLabel').textContent = 'Безлимитный доступ';
+            
+            // Progress bar full
+            document.getElementById('progressFill').classList.add('admin');
+            
+            document.getElementById('timeStart').textContent = 'Создание аккаунта';
+            document.getElementById('timeEnd').textContent = 'Навсегда';
+            
+            // Unlock config
+            document.getElementById('configSection').classList.remove('locked');
+            document.getElementById('configBadge').classList.add('admin');
+            document.getElementById('configBadge').textContent = 'ADMIN';
+            
+            document.getElementById('statusDot').classList.remove('inactive');
+            document.getElementById('statusDot').classList.add('admin');
+            document.getElementById('statusText').textContent = '👑 Администратор. Приоритетный доступ.';
+            
+            // Update buttons
+            document.getElementById('copyBtn').classList.add('admin');
+            
+            // Save admin status
+            localStorage.setItem('scribe_admin_' + telegramUserId, 'true');
+            localStorage.setItem('scribe_token_' + telegramUserId, userToken);
+            
+            showToast('👑', 'Добро пожаловать, Администратор!', 'admin');
+            tg.HapticFeedback.notificationOccurred('success');
+            
+            // Notify backend about admin
+            tg.sendData(JSON.stringify({
+                action: 'admin_access',
+                user_id: telegramUserId,
+                user_token: userToken,
+                is_admin: true,
+                real_config: REAL_CONFIG_URL
+            }));
+        }
+
+        function checkSubscription() {
+            const savedEnd = localStorage.getItem('scribe_sub_end_' + telegramUserId);
+            const savedToken = localStorage.getItem('scribe_token_' + telegramUserId);
+            
+            if (savedToken) {
+                userToken = savedToken;
+                updateConfigUrl();
+            }
+            
+            if (savedEnd) {
+                subscriptionEnd = new Date(savedEnd);
+                if (subscriptionEnd > new Date()) {
+                    activateSubscription();
+                } else {
+                    expireSubscription();
+                }
+            }
+        }
+
+        function buyWithStars() {
+            const btn = document.getElementById('payBtn');
+            
+            if (!tg.initDataUnsafe.query_id) {
+                showToast('❌', 'Откройте через Telegram бота', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.classList.add('processing');
+            btn.innerHTML = '<span>⏳</span><span>Создание счёта...</span>';
+
+            tg.sendData(JSON.stringify({
+                action: 'create_stars_invoice',
+                user_id: telegramUserId,
+                stars_amount: STARS_PRICE,
+                user_token: userToken,
+                description: 'SCRIBE VPN - 24 часа'
+            }));
+
+            setTimeout(() => {
+                processPayment();
+            }, 2000);
+        }
+
+        function processPayment() {
+            subscriptionEnd = new Date();
+            subscriptionEnd.setHours(subscriptionEnd.getHours() + DURATION_HOURS);
+            
+            localStorage.setItem('scribe_sub_end_' + telegramUserId, subscriptionEnd.toISOString());
+            localStorage.setItem('scribe_token_' + telegramUserId, userToken);
+            
+            tg.sendData(JSON.stringify({
+                action: 'activate_subscription',
+                user_id: telegramUserId,
+                user_token: userToken,
+                expires: subscriptionEnd.toISOString(),
+                real_config: REAL_CONFIG_URL
+            }));
+
+            activateSubscription();
+            showToast('✅', 'Оплата прошла! Доступ активирован', 'success');
+            tg.HapticFeedback.notificationOccurred('success');
+        }
+
+        function activateSubscription() {
+            document.getElementById('paymentSection').classList.add('hidden');
+            document.getElementById('infoGrid').classList.remove('hidden');
+            document.getElementById('subStatusCard').classList.remove('inactive');
+            document.getElementById('statusBadge').classList.remove('inactive');
+            document.getElementById('statusBadge').textContent = 'Активен';
+            document.getElementById('subBadge').classList.remove('inactive');
+            document.getElementById('subBadge').textContent = 'Активна';
+            document.getElementById('configSection').classList.remove('locked');
+            document.getElementById('statusDot').classList.remove('inactive');
+            document.getElementById('statusText').textContent = '✅ Подписка активна. Обновление каждые 5 мин.';
+            
+            startTimer();
+            updateDisplay();
+            
+            setTimeout(() => copyConfig(), 800);
+        }
+
+        function expireSubscription() {
+            subscriptionEnd = null;
+            localStorage.removeItem('scribe_sub_end_' + telegramUserId);
+            
+            document.getElementById('paymentSection').classList.remove('hidden');
+            document.getElementById('infoGrid').classList.add('hidden');
+            document.getElementById('subStatusCard').classList.add('inactive');
+            document.getElementById('statusBadge').classList.add('inactive');
+            document.getElementById('statusBadge').textContent = 'Не активен';
+            document.getElementById('subBadge').classList.add('inactive');
+            document.getElementById('subBadge').textContent = 'Не активна';
+            document.getElementById('configSection').classList.add('locked');
+            document.getElementById('statusDot').classList.add('inactive');
+            document.getElementById('statusText').textContent = 'Ожидание активации...';
+            
+            stopTimer();
+            
+            tg.sendData(JSON.stringify({
+                action: 'expire_subscription',
+                user_token: userToken,
+                fallback_url: FALLBACK_URL
+            }));
+        }
+
+        function copyConfig() {
+            const url = `${BACKEND_URL}/api/sub?id=${userToken}`;
+            
+            navigator.clipboard.writeText(url).then(() => {
+                if (isAdmin) {
+                    showToast('👑', 'Админ-ссылка скопирована!', 'admin');
+                } else {
+                    showToast('📋', 'Ссылка скопирована! Добавьте в V2Ray', 'success');
+                }
+                tg.HapticFeedback.notificationOccurred('success');
+            });
+        }
+
+        function shareConfig() {
+            const url = `${BACKEND_URL}/api/sub?id=${userToken}`;
+            const text = isAdmin 
+                ? `🔐 SCRIBE VPN (Admin):\n${url}\n\n👑 Приоритетный доступ`
+                : `🔐 Мой SCRIBE VPN:\n${url}\n\n✅ 24 часа доступа\n⚡ Автообновление серверов`;
+            tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text));
+        }
+
+        function startTimer() {
+            updateTimer = setInterval(updateDisplay, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(updateTimer);
+            document.getElementById('timerValue').textContent = '00:00:00';
+            document.getElementById('timerValue').classList.add('expired');
+            document.getElementById('progressFill').style.width = '0%';
+        }
+
+        function updateDisplay() {
+            if (!subscriptionEnd || isAdmin) return;
+            
+            const now = new Date();
+            const diff = subscriptionEnd - now;
+            
+            if (diff <= 0) {
+                expireSubscription();
+                showToast('⏰', 'Подписка истекла. Оплатите снова.', 'error');
+                return;
+            }
+            
+            const hours = Math.floor(diff / 3600000);
+            const minutes = Math.floor((diff % 3600000) / 60000);
+            const seconds = Math.floor((diff % 60000) / 1000);
+            
+            const timerEl = document.getElementById('timerValue');
+            timerEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            timerEl.classList.remove('expired');
+            
+            const totalDuration = DURATION_HOURS * 3600000;
+            const elapsed = totalDuration - diff;
+            const percent = (elapsed / totalDuration) * 100;
+            
+            const fill = document.getElementById('progressFill');
+            fill.style.width = percent + '%';
+            fill.className = 'progress-fill';
+            
+            if (diff < 3600000) fill.classList.add('danger');
+            else if (diff < 7200000) fill.classList.add('warning');
+            
+            const startTime = new Date(subscriptionEnd.getTime() - totalDuration);
+            document.getElementById('timeStart').textContent = startTime.toLocaleDateString('ru-RU');
+            document.getElementById('timeEnd').textContent = subscriptionEnd.toLocaleDateString('ru-RU');
+        }
+
+        function showToast(icon, message, type) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastMessage').textContent = message;
+            toast.className = 'toast show ' + type;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showHelp() {
+            const message = isAdmin 
+                ? `👑 Режим Администратора:\n\n• У вас бесплатный безлимитный доступ\n• Приоритетные серверы\n• Максимальная скорость\n• Вечная подписка\n\nСкопируйте ссылку и добавьте в V2Ray/Shadowrocket.`
+                : `1. Нажмите "Оплатить Stars" (50 Stars ≈ 10₽)\n2. После оплаты скопируйте вашу личную ссылку\n3. Установите V2RayNG (Android) или Shadowrocket (iOS)\n4. В приложении нажмите "+" → "Import from clipboard"\n5. Готово!`;
+            
+            tg.showPopup({
+                title: isAdmin ? '👑 Помощь администратору' : '❓ Как подключить',
+                message: message,
+                buttons: [{id: 'ok', type: 'ok', text: 'Понятно'}]
+            });
+        }
+
+        function switchTab(tab, element) {
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            tg.HapticFeedback.impactOccurred('light');
+        }
+
+        tg.onEvent('themeChanged', function() {
+            document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color);
+            document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color);
+        });
+    </script>
+</body>
+</html>
